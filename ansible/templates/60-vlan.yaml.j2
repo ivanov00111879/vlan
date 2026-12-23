@@ -1,0 +1,16 @@
+network:
+  version: 2
+  ethernets:
+    testlan:
+      match:
+        macaddress: "{{ vlan_mac }}"
+      set-name: testlan0
+      dhcp4: false
+      dhcp6: false
+  vlans:
+    vlan{{ vlan_id }}:
+      id: {{ vlan_id }}
+      link: testlan0
+      dhcp4: false
+      addresses:
+        - {{ vlan_ip }}/24

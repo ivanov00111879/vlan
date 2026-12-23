@@ -1,0 +1,45 @@
+---
+- name: Base set up
+  hosts: all
+  become: true
+  tasks:
+    - name: Install required packages
+      apt:
+        name:
+          - vim
+          - traceroute
+          - tcpdump
+          - net-tools
+          - iputils-ping
+        state: present
+        update_cache: true
+
+- name: Set up VLAN 1 and VLAN 2 in testLAN
+  hosts: testClient1,testServer1,testClient2,testServer2
+  become: true
+  tasks:
+    - name: Render netplan VLAN config
+      template:
+        src: templates/60-vlan.yaml.j2
+        dest: /etc/netplan/60-vlan.yaml
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Apply netplan for VLAN
+      command: netplan apply
+
+- name: Set up bond0 between inetRouter and centralRouter
+  hosts: inetRouter,centralRouter
+  become: true
+  tasks:
+    - name: Render netplan bond0 config
+      template:
+        src: templates/60-bond0.yaml.j2
+        dest: /etc/netplan/60-bond0.yaml
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Apply netplan for bond0
+      command: netplan apply
