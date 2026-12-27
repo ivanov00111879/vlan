@@ -58,19 +58,16 @@
 
 1. Развёртывание и настройка стенда
 
-bash
 vagrant up
-Используйте код с осторожностью.
-(Для гибкого управления ресурсами хоста ВМ можно запускать поэтапно, а также задавать количество ядер через переменную окружения VM_CPUS: VM_CPUS=2 vagrant up centralRouter.)
+Для слабых хостов Можно задавать количество ядер при запуске каждой ВМ через переменную окружения VM_CPUS: VM_CPUS=2 vagrant up centralRouter. По умолчанию 2 CPU
 
 2. Проверка изоляции VLAN в общей сети testLAN
 
-bash
 vagrant ssh testClient1 -c "ping -c 3 10.10.10.1 && ip neigh show dev vlan1"
 vagrant ssh testClient2 -c "ping -c 3 10.10.10.1 && ip neigh show dev vlan2"
-Используйте код с осторожностью.
+
 Вывод проверки VLAN 1 (testClient1 -> testServer1) и VLAN 2 (testClient2 -> testServer2):
-text
+
 PING 10.10.10.1 (10.10.10.1) 56(84) bytes of data.
 64 bytes from 10.10.10.1: icmp_seq=1 ttl=64 time=1.70 ms
 64 bytes from 10.10.10.1: icmp_seq=2 ttl=64 time=0.884 ms
@@ -90,22 +87,22 @@ PING 10.10.10.1 (10.10.10.1) 56(84) bytes of data.
 3 packets transmitted, 3 received, 0% packet loss, time 2019ms
 rtt min/avg/max/mdev = 0.921/1.210/1.701/0.348 ms
 10.10.10.1 lladdr 08:00:27:22:02:02 REACHABLE
-Используйте код с осторожностью.
-(По разным MAC-адресам в таблице соседей видно, что testClient1 общается только с testServer1 (08:00:27:22:01:02, VID=1), а testClient2 — только с testServer2 (08:00:27:22:02:02, VID=2), несмотря на одинаковую IP-адресацию 10.10.10.0/24 в общей сети testLAN.)
+
+По разным MAC-адресам в таблице соседей видно, что testClient1 общается только с testServer1 (08:00:27:22:01:02, VID=1), а testClient2 — только с testServer2 (08:00:27:22:02:02, VID=2), несмотря на одинаковую IP-адресацию 10.10.10.0/24 в общей сети testLAN.
 
 3. Проверка отказоустойчивости bond0 при отключении одного из интерфейсов
 
 Проверка состояния bond0 до отключения интерфейса, отключение bondlink1 во время пинга с inetRouter на centralRouter (192.168.255.2) и возврат интерфейса в работу:
-bash
+
 vagrant ssh centralRouter -c "cat /proc/net/bonding/bond0"
 vagrant ssh -n inetRouter -c "ping -c 6 192.168.255.2" &
 sleep 2
 vagrant ssh centralRouter -c "sudo ip link set dev bondlink1 down && cat /proc/net/bonding/bond0"
 wait
 vagrant ssh centralRouter -c "sudo ip link set dev bondlink1 up"
-Используйте код с осторожностью.
+
 Вывод состояния bond0 до и после отключения bondlink1:
-text
+
 # Состояние до отключения (активен bondlink1):
 Ethernet Channel Bonding Driver: v7.0.0-22-generic
 
@@ -161,17 +158,5 @@ Duplex: full
 Link Failure Count: 0
 Permanent HW addr: 08:00:27:11:02:02
 Slave queue ID: 0
-Используйте код с осторожностью.
-(После отключения bondlink1 (MII Status: down, Link Failure Count: 1) активным слейвом автоматически стал bondlink2, а интерфейс bond0 сохранил состояние MII Status: up без разрыва связи между inetRouter и centralRouter.)
 
-Особенности проектирования и реализации решения
-
-• Единый стек на базе Ubuntu (ubuntu-26) и Netplan: Все 7 виртуальных машин развёрнуты из одного образа ubuntu-26, поэтому конфигурация и VLAN-подинтерфейсов, и bond0 унифицирована через декларативные YAML-шаблоны Netplan (/etc/netplan/60-vlan.yaml и /etc/netplan/60-bond0.yaml).
-• Детерминированная привязка интерфейсов по MAC-адресу: В Vagrantfile каждому виртуальному адаптеру назначен фиксированный MAC-адрес, а в шаблонах Netplan используется секция match.macaddress и set-name (testlan0, bondlink1, bondlink2). Имена ключей в секции ethernets совпадают с именами в link / interfaces, что исключает ошибки валидации Netplan и зависимость от порядка именования интерфейсов ядром.
-• Режим active-backup с fail-over-mac-policy: active: Виртуальные коммутаторы VirtualBox (internal network) не поддерживают протокол LACP (802.3ad) со стороны свитча и не пропускают кадры с дублирующимися MAC-адресами на нескольких портах. Использование active-backup с политикой смены MAC при переключении обеспечивает мгновенное резервирование линков в среде VirtualBox.
-
-Заметки
-
-• В Vagrantfile используется распаковка параметров сети **ipconf для совместимости с Vagrant 2.4.x / Ruby 3+, установлен config.vm.boot_timeout = 600 и выделено по 750 МБ ОЗУ на каждую ВМ.
-• Перед отправкой в Git в .gitignore добавлена директория .vagrant/, чтобы не публиковать приватные SSH-ключи и локальное состояние виртуальных машин.
-
+После отключения bondlink1 (MII Status: down, Link Failure Count: 1) активным слейвом автоматически стал bondlink2, а интерфейс bond0 сохранил состояние MII Status: up без разрыва связи между inetRouter и centralRouter.
