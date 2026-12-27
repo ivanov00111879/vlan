@@ -1,13 +1,13 @@
 network:
   version: 2
   ethernets:
-    bond_link1:
+    bondlink1:
       match:
         macaddress: "{{ bond_mac1 }}"
       set-name: bondlink1
       dhcp4: false
       dhcp6: false
-    bond_link2:
+    bondlink2:
       match:
         macaddress: "{{ bond_mac2 }}"
       set-name: bondlink2
@@ -25,3 +25,4 @@ network:
         mode: active-backup
         mii-monitor-interval: 100
         fail-over-mac-policy: active
+

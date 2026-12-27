@@ -77,7 +77,7 @@ Vagrant.configure("2") do |config|
 
       box.vm.provider "virtualbox" do |v|
         v.memory = 750
-        v.cpus = (ENV['VM_CPUS'] || 1).to_i
+        v.cpus = (ENV['VM_CPUS'] || 2).to_i
       end
 
       boxconfig[:net].each do |ipconf|
